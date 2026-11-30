@@ -11,9 +11,13 @@ from torchmetrics import ConfusionMatrix, AUROC
 
 class FoldAlphaCallback(Callback):
     """
-    Adjusts Alpha for Knowledge Distillation per fold.
+    Sets the distillation alpha (weight of the ground-truth CE loss) per fold.
+
+    Weak folds hold many fine-grained images that are hard to judge even by eye,
+    so they get a lower alpha to lean on the teacher's soft distribution
+    (dark knowledge). Other folds get a higher alpha to weight the ground truth.
     """
-    def __init__(self, current_fold, weak_folds=[0, 1], weak_alpha=0.8, strong_alpha=0.5):
+    def __init__(self, current_fold, weak_folds=[0, 1], weak_alpha=0.3, strong_alpha=0.7):
         super().__init__()
         self.current_fold = current_fold
         self.weak_folds = weak_folds
@@ -23,10 +27,10 @@ class FoldAlphaCallback(Callback):
     def on_train_start(self, trainer, pl_module):
         if self.current_fold in self.weak_folds:
             pl_module.current_alpha = self.weak_alpha
-            strategy = "GT Focus (Weak Fold)"
+            strategy = "Teacher Focus (Weak Fold)"
         else:
             pl_module.current_alpha = self.strong_alpha
-            strategy = "Regularization (Strong Fold)"
+            strategy = "GT Focus (Strong Fold)"
             
         if trainer.global_rank == 0:
             print(f"\n[FoldAlphaCallback] Fold {self.current_fold+1}: "

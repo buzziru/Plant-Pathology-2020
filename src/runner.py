@@ -159,13 +159,12 @@ class ExperimentRunner:
                         avg_state_dict[key] = avg_state_dict[key] / len(score_files)
             
             model.load_state_dict(avg_state_dict)
-            
+            torch.save(model.state_dict(), save_path)
+            print('Save Avg Model (before BN update) : ', save_path)
+
             for remove_path in score_files:
                 if os.path.exists(remove_path):
                     os.remove(remove_path)
-            
-            # Save averaged model without BN update first (in case BN update fails or is skipped)
-            # But here we stick to the flow
             
         # BN Update
         if self.config.is_bn:
